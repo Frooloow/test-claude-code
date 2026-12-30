@@ -26,6 +26,7 @@
     --accent: #2f6b34;
     --badge-texte: #23552a;
     --badge-fond: #e0efdc;
+    --erreur: #a4262c;
   }
   :root[data-theme="sombre"] {
     color-scheme: dark;
@@ -37,6 +38,7 @@
     --accent: #8fcf93;
     --badge-texte: #b5e3b3;
     --badge-fond: #29432b;
+    --erreur: #f2a6a0;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -56,7 +58,7 @@
     gap: .5rem 1rem;
     margin-bottom: 1rem;
   }
-  #bascule-theme {
+  .bouton {
     padding: .5rem .9rem;
     font: inherit;
     color: var(--texte);
@@ -65,7 +67,8 @@
     border-radius: 6px;
     cursor: pointer;
   }
-  #bascule-theme:hover { border-color: var(--accent); color: var(--accent); }
+  .bouton:disabled { opacity: .6; cursor: default; }
+  .bouton:hover:enabled { border-color: var(--accent); color: var(--accent); }
   h1 { margin: 0; font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; }
   h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
   h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
@@ -96,13 +99,20 @@
   .description { margin: .75rem 0; }
   summary { padding: .35rem 0; font-weight: 600; color: var(--accent); cursor: pointer; }
   details ul, details ol { margin: 0; padding-left: 1.3rem; }
+  .envoi { margin-top: 2.5rem; }
+  .envoi form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
+  .envoi label { flex-basis: 100%; }
+  .envoi input { max-width: 100%; font: inherit; }
+  .envoi img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 8px; }
+  #etat-envoi { margin: .75rem 0; }
+  #etat-envoi.erreur { color: var(--erreur); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Mes recettes</h1>
-  <button type="button" id="bascule-theme">Mode sombre</button>
+  <button type="button" class="bouton" id="bascule-theme">Mode sombre</button>
 </header>
 <main>
   <div class="filtre">
@@ -240,6 +250,17 @@
       </details>
     </li>
   </ul>
+
+  <section class="envoi" aria-labelledby="titre-envoi">
+    <h2 id="titre-envoi">Téléverser une image</h2>
+    <form id="formulaire-envoi">
+      <label for="image">Image JPEG, PNG ou WebP, 10 Mo maximum</label>
+      <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp" required>
+      <button class="bouton">Envoyer</button>
+    </form>
+    <p id="etat-envoi" role="status"></p>
+    <a id="lien-image" hidden><img id="apercu" alt="Image téléversée"></a>
+  </section>
 </main>
 <script>
   const filtre = document.getElementById('filtre-vegetarien');
@@ -275,6 +296,45 @@
     try { localStorage.setItem('theme', theme); } catch {}
   });
   appliquerTheme(racine.dataset.theme);
+
+  const formulaire = document.getElementById('formulaire-envoi');
+  const boutonEnvoi = formulaire.querySelector('button');
+  const etat = document.getElementById('etat-envoi');
+  const lien = document.getElementById('lien-image');
+  const apercu = document.getElementById('apercu');
+
+  function afficherEtat(message, erreur = false) {
+    etat.textContent = message;
+    etat.classList.toggle('erreur', erreur);
+  }
+
+  const taille = (octets) =>
+    octets < 1e6 ? `${Math.max(1, Math.round(octets / 1e3))} ko` : `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`;
+
+  formulaire.addEventListener('submit', async (evenement) => {
+    evenement.preventDefault();
+    boutonEnvoi.disabled = true;
+    lien.hidden = true;
+    afficherEtat('Envoi en cours…');
+    try {
+      const reponse = await fetch('/images', { method: 'POST', body: new FormData(formulaire) });
+      const resultat = await reponse.json();
+      if (!reponse.ok) {
+        afficherEtat(resultat.erreur, true);
+        return;
+      }
+      apercu.width = resultat.largeur;
+      apercu.height = resultat.hauteur;
+      apercu.src = lien.href = resultat.url;
+      lien.hidden = false;
+      afficherEtat(`Image convertie en WebP : ${taille(resultat.octetsOriginal)} → ${taille(resultat.octets)}.`);
+      formulaire.reset();
+    } catch {
+      afficherEtat("Le serveur d'images ne répond pas. Vérifiez qu'il est démarré, puis réessayez.", true);
+    } finally {
+      boutonEnvoi.disabled = false;
+    }
+  });
 </script>
 </body>
 </html>
