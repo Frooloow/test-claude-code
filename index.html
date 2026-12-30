@@ -93,6 +93,7 @@
     list-style: none;
   }
   .recette { padding: 1.25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; }
+  .photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 1rem; border-radius: 4px; }
   .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
   .badge { padding: .1rem .55rem; border-radius: 4px; font-size: .85rem; color: var(--badge-texte); background: var(--badge-fond); }
   .infos { margin: .35rem 0 0; font-size: .925rem; color: var(--texte-doux); }
@@ -102,6 +103,15 @@
   .envoi { margin-top: 2.5rem; }
   .envoi form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
   .envoi label { flex-basis: 100%; }
+  .envoi select {
+    max-width: 100%;
+    padding: .5rem;
+    font: inherit;
+    color: var(--texte);
+    background: var(--surface);
+    border: 1px solid var(--texte-doux);
+    border-radius: 6px;
+  }
   .envoi input { max-width: 100%; font: inherit; }
   .envoi img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 8px; }
   #etat-envoi { margin: .75rem 0; }
@@ -121,7 +131,7 @@
   </div>
 
   <ul class="recettes">
-    <li class="recette" data-vegetarien="true">
+    <li class="recette" id="ratatouille" data-vegetarien="true">
       <div class="entete"><h2>Ratatouille</h2><span class="badge">Végétarien</span></div>
       <p class="infos">1 h · 4 personnes</p>
       <p class="description">Des légumes d'été mijotés doucement à l'huile d'olive et au thym.</p>
@@ -147,7 +157,7 @@
       </details>
     </li>
 
-    <li class="recette" data-vegetarien="false">
+    <li class="recette" id="poulet-roti-au-citron" data-vegetarien="false">
       <div class="entete"><h2>Poulet rôti au citron</h2></div>
       <p class="infos">1 h 30 · 4 personnes</p>
       <p class="description">Un poulet doré au four, parfumé au citron, à l'ail et au romarin.</p>
@@ -172,7 +182,7 @@
       </details>
     </li>
 
-    <li class="recette" data-vegetarien="true">
+    <li class="recette" id="curry-de-pois-chiches" data-vegetarien="true">
       <div class="entete"><h2>Curry de pois chiches</h2><span class="badge">Végétarien</span></div>
       <p class="infos">35 min · 4 personnes</p>
       <p class="description">Un curry crémeux au lait de coco, à servir avec du riz basmati.</p>
@@ -199,7 +209,7 @@
       </details>
     </li>
 
-    <li class="recette" data-vegetarien="false">
+    <li class="recette" id="quiche-lorraine" data-vegetarien="false">
       <div class="entete"><h2>Quiche lorraine</h2></div>
       <p class="infos">50 min · 6 personnes</p>
       <p class="description">La quiche classique aux lardons fumés, avec une salade verte.</p>
@@ -224,7 +234,7 @@
       </details>
     </li>
 
-    <li class="recette" data-vegetarien="true">
+    <li class="recette" id="risotto-aux-champignons" data-vegetarien="true">
       <div class="entete"><h2>Risotto aux champignons</h2><span class="badge">Végétarien</span></div>
       <p class="infos">40 min · 4 personnes</p>
       <p class="description">Un riz fondant aux champignons de Paris, lié au beurre et au fromage.</p>
@@ -252,14 +262,18 @@
   </ul>
 
   <section class="envoi" aria-labelledby="titre-envoi">
-    <h2 id="titre-envoi">Téléverser une image</h2>
+    <h2 id="titre-envoi">Ajouter une photo à une recette</h2>
     <form id="formulaire-envoi">
+      <label for="recette">Recette</label>
+      <select id="recette" required>
+        <option value="">Choisir une recette</option>
+      </select>
       <label for="image">Image JPEG, PNG ou WebP, 10 Mo maximum</label>
       <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp" required>
       <button class="bouton">Envoyer</button>
     </form>
     <p id="etat-envoi" role="status"></p>
-    <a id="lien-image" hidden><img id="apercu" alt="Image téléversée"></a>
+    <a id="lien-image" hidden><img id="apercu" alt="Voir la photo en grand"></a>
   </section>
 </main>
 <script>
@@ -303,6 +317,39 @@
   const lien = document.getElementById('lien-image');
   const apercu = document.getElementById('apercu');
 
+  const choixRecette = document.getElementById('recette');
+  const nomRecette = (recette) => recette.querySelector('h2').textContent;
+
+  for (const recette of recettes) choixRecette.add(new Option(nomRecette(recette), recette.id));
+
+  function afficherPhoto(recette, { url, largeur, hauteur }) {
+    let photo = recette.querySelector('.photo');
+    if (!photo) {
+      photo = document.createElement('img');
+      photo.className = 'photo';
+      photo.alt = `Photo de la recette : ${nomRecette(recette)}`;
+      recette.prepend(photo);
+    }
+    photo.width = largeur;
+    photo.height = hauteur;
+    photo.src = url;
+  }
+
+  async function chargerPhotos() {
+    try {
+      const reponse = await fetch('/recettes/images');
+      if (!reponse.ok) return;
+      const images = await reponse.json();
+      for (const recette of recettes) {
+        // Ne pas écraser une photo envoyée pendant le chargement.
+        if (images[recette.id] && !recette.querySelector('.photo')) afficherPhoto(recette, images[recette.id]);
+      }
+    } catch {
+      // Page ouverte sans le serveur : les recettes restent lisibles sans photo.
+    }
+  }
+  chargerPhotos();
+
   function afficherEtat(message, erreur = false) {
     etat.textContent = message;
     etat.classList.toggle('erreur', erreur);
@@ -313,21 +360,23 @@
 
   formulaire.addEventListener('submit', async (evenement) => {
     evenement.preventDefault();
+    const recette = document.getElementById(choixRecette.value);
     boutonEnvoi.disabled = true;
     lien.hidden = true;
     afficherEtat('Envoi en cours…');
     try {
-      const reponse = await fetch('/images', { method: 'POST', body: new FormData(formulaire) });
+      const reponse = await fetch(`/recettes/${recette.id}/image`, { method: 'PUT', body: new FormData(formulaire) });
       const resultat = await reponse.json();
       if (!reponse.ok) {
         afficherEtat(resultat.erreur, true);
         return;
       }
+      afficherPhoto(recette, resultat);
       apercu.width = resultat.largeur;
       apercu.height = resultat.hauteur;
       apercu.src = lien.href = resultat.url;
       lien.hidden = false;
-      afficherEtat(`Image convertie en WebP : ${taille(resultat.octetsOriginal)} → ${taille(resultat.octets)}.`);
+      afficherEtat(`Photo ajoutée à « ${nomRecette(recette)} » : ${taille(resultat.octetsOriginal)} → ${taille(resultat.octets)}.`);
       formulaire.reset();
     } catch {
       afficherEtat("Le serveur d'images ne répond pas. Vérifiez qu'il est démarré, puis réessayez.", true);

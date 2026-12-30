@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyMultipart from '@fastify/multipart';
@@ -7,6 +8,14 @@ import { convertirEnWebp, ImageRefusee } from './convert.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TAILLE_MAX_MO = 10;
+
+const urlImage = (nom) => `/images/${nom}`;
+
+/** Les recettes sont définies dans la page : leur identifiant est lu là, sans liste à tenir à jour. */
+async function recetteExiste(recette) {
+  const page = await readFile(path.join(RACINE, 'index.html'), 'utf8');
+  return [...page.matchAll(/<li class="recette" id="([^"]+)"/g)].some(([, id]) => id === recette);
+}
 
 export async function creerServeur({ stockage, logger = false }) {
   const app = Fastify({ logger });
@@ -46,15 +55,25 @@ export async function creerServeur({ stockage, logger = false }) {
     reponse.sendFile('index.html', RACINE, { immutable: false, maxAge: 0 }),
   );
 
-  app.post('/images', async (requete, reponse) => {
+  app.get('/recettes/images', (_requete, reponse) => {
+    const images = Object.entries(stockage.imagesDesRecettes()).map(([recette, { nom, largeur, hauteur }]) => [
+      recette,
+      { url: urlImage(nom), largeur, hauteur },
+    ]);
+    return reponse.header('Cache-Control', 'no-store').send(Object.fromEntries(images));
+  });
+
+  app.put('/recettes/:recette/image', async (requete, reponse) => {
+    const { recette } = requete.params;
     const fichier = await requete.file();
     const original = await fichier?.toBuffer();
     if (!original?.length) throw new ImageRefusee(400, 'Choisissez une image à envoyer.');
+    if (!(await recetteExiste(recette))) throw new ImageRefusee(404, "Cette recette n'existe pas.");
 
     const { webp, largeur, hauteur, format } = await convertirEnWebp(original);
-    const { id, nom } = await stockage.enregistrer({ original, format, webp });
+    const { id, nom } = await stockage.enregistrer({ recette, original, format, webp, largeur, hauteur });
 
-    const url = `/images/${nom}`;
+    const url = urlImage(nom);
     return reponse
       .code(201)
       .header('Location', url)
