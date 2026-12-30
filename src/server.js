@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fastifyMultipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
+import { ajouterConnexion } from './connexion.js';
 import { convertirEnWebp, ImageRefusee } from './convert.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,8 +18,9 @@ async function recetteExiste(recette) {
   return [...page.matchAll(/<li class="recette" id="([^"]+)"/g)].some(([, id]) => id === recette);
 }
 
-export async function creerServeur({ stockage, logger = false }) {
-  const app = Fastify({ logger });
+export async function creerServeur({ stockage, motDePasse, logger = false }) {
+  // Derrière un proxy local (HTTPS), retrouver l'adresse et le protocole du visiteur.
+  const app = Fastify({ logger, trustProxy: 'loopback' });
 
   await app.register(fastifyMultipart, {
     limits: { fileSize: TAILLE_MAX_MO * 1024 * 1024, files: 1 },
@@ -44,12 +46,17 @@ export async function creerServeur({ stockage, logger = false }) {
     if (erreur.code === 'FST_REQ_FILE_TOO_LARGE') {
       return reponse.code(413).send({ erreur: `Ce fichier dépasse ${TAILLE_MAX_MO} Mo.` });
     }
+    if (erreur.statusCode === 429) {
+      return reponse.code(429).send({ erreur: "Trop d'essais. Réessayez dans 15 minutes." });
+    }
     if (erreur.statusCode >= 400 && erreur.statusCode < 500) {
       return reponse.code(erreur.statusCode).send({ erreur: 'Requête invalide.' });
     }
     requete.log.error({ err: erreur });
     return reponse.code(500).send({ erreur: "L'image n'a pas pu être enregistrée. Réessayez." });
   });
+
+  const exigerConnexion = await ajouterConnexion(app, motDePasse);
 
   app.get('/', (_requete, reponse) =>
     reponse.sendFile('index.html', RACINE, { immutable: false, maxAge: 0 }),
@@ -63,7 +70,8 @@ export async function creerServeur({ stockage, logger = false }) {
     return reponse.header('Cache-Control', 'no-store').send(Object.fromEntries(images));
   });
 
-  app.put('/recettes/:recette/image', async (requete, reponse) => {
+  // Contrôle fait avant de lire le fichier envoyé.
+  app.put('/recettes/:recette/image', { onRequest: exigerConnexion }, async (requete, reponse) => {
     const { recette } = requete.params;
     const fichier = await requete.file();
     const original = await fichier?.toBuffer();
