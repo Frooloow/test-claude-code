@@ -4,7 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mes recettes</title>
+<script>
+  // Exécuté avant l'affichage pour éviter un flash du mauvais thème.
+  (() => {
+    let theme = null;
+    try { theme = localStorage.getItem('theme'); } catch {}
+    if (theme !== 'clair' && theme !== 'sombre') {
+      theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair';
+    }
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <style>
+  :root {
+    color-scheme: light;
+    --fond: #f5f6f1;
+    --surface: #fff;
+    --texte: #23291f;
+    --texte-doux: #565e50;
+    --bordure: #d9ddd1;
+    --accent: #2f6b34;
+    --badge-texte: #23552a;
+    --badge-fond: #e0efdc;
+  }
+  :root[data-theme="sombre"] {
+    color-scheme: dark;
+    --fond: #161a14;
+    --surface: #20261d;
+    --texte: #e6eae0;
+    --texte-doux: #a9b3a1;
+    --bordure: #3a4235;
+    --accent: #8fcf93;
+    --badge-texte: #b5e3b3;
+    --badge-fond: #29432b;
+  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
@@ -12,10 +45,28 @@
     max-width: 1080px;
     padding: 2rem 1rem 3rem;
     font: 1rem/1.55 system-ui, sans-serif;
-    color: #23291f;
-    background: #f5f6f1;
+    color: var(--texte);
+    background: var(--fond);
   }
-  h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: 1rem;
+  }
+  #bascule-theme {
+    padding: .5rem .9rem;
+    font: inherit;
+    color: var(--texte);
+    background: var(--surface);
+    border: 1px solid var(--texte-doux);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #bascule-theme:hover { border-color: var(--accent); color: var(--accent); }
+  h1 { margin: 0; font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; }
   h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
   h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
   .filtre {
@@ -27,8 +78,8 @@
     margin-bottom: 1.5rem;
   }
   .filtre label { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; cursor: pointer; }
-  .filtre input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #2f6b34; }
-  #compteur { margin: 0; color: #565e50; }
+  .filtre input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+  #compteur { margin: 0; color: var(--texte-doux); }
   .recettes {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -38,19 +89,20 @@
     padding: 0;
     list-style: none;
   }
-  .recette { padding: 1.25rem; background: #fff; border: 1px solid #d9ddd1; border-radius: 8px; }
+  .recette { padding: 1.25rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 8px; }
   .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
-  .badge { padding: .1rem .55rem; border-radius: 4px; font-size: .85rem; color: #23552a; background: #e0efdc; }
-  .infos { margin: .35rem 0 0; font-size: .925rem; color: #565e50; }
+  .badge { padding: .1rem .55rem; border-radius: 4px; font-size: .85rem; color: var(--badge-texte); background: var(--badge-fond); }
+  .infos { margin: .35rem 0 0; font-size: .925rem; color: var(--texte-doux); }
   .description { margin: .75rem 0; }
-  summary { padding: .35rem 0; font-weight: 600; color: #2f6b34; cursor: pointer; }
+  summary { padding: .35rem 0; font-weight: 600; color: var(--accent); cursor: pointer; }
   details ul, details ol { margin: 0; padding-left: 1.3rem; }
-  :focus-visible { outline: 3px solid #2f6b34; outline-offset: 3px; border-radius: 2px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Mes recettes</h1>
+  <button type="button" id="bascule-theme">Mode sombre</button>
 </header>
 <main>
   <div class="filtre">
@@ -206,6 +258,23 @@
   filtre.addEventListener('change', filtrer);
   // Le navigateur peut restaurer la case cochée après un rechargement.
   window.addEventListener('pageshow', filtrer);
+
+  const racine = document.documentElement;
+  const bascule = document.getElementById('bascule-theme');
+
+  function appliquerTheme(theme) {
+    racine.dataset.theme = theme;
+    // Le bouton annonce le mode vers lequel il bascule.
+    bascule.textContent = theme === 'sombre' ? 'Mode clair' : 'Mode sombre';
+  }
+
+  bascule.addEventListener('click', () => {
+    const theme = racine.dataset.theme === 'sombre' ? 'clair' : 'sombre';
+    appliquerTheme(theme);
+    // Sans stockage disponible, le choix vaut pour la visite en cours.
+    try { localStorage.setItem('theme', theme); } catch {}
+  });
+  appliquerTheme(racine.dataset.theme);
 </script>
 </body>
 </html>
