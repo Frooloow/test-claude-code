@@ -82,6 +82,7 @@
   }
   .filtre label { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; cursor: pointer; }
   .filtre input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+  .hasard { display: flex; flex-wrap: wrap; gap: .5rem; }
   #compteur { margin: 0; color: var(--texte-doux); }
   .recettes {
     display: grid;
@@ -127,6 +128,10 @@
 <main>
   <div class="filtre">
     <label><input type="checkbox" id="filtre-vegetarien"> Végétarien uniquement</label>
+    <div class="hasard">
+      <button type="button" class="bouton" id="hasard">Recette au hasard</button>
+      <button type="button" class="bouton" id="toutes" hidden>Voir toutes les recettes</button>
+    </div>
     <p id="compteur" aria-live="polite">5 recettes</p>
   </div>
 
@@ -287,16 +292,41 @@
   const compteur = document.getElementById('compteur');
   const recettes = document.querySelectorAll('.recette');
 
+  const boutonHasard = document.getElementById('hasard');
+  const boutonToutes = document.getElementById('toutes');
+  const nomRecette = (recette) => recette.querySelector('h2').textContent;
+  /** Recette tirée au hasard, ou null quand la liste est affichée. */
+  let tiree = null;
+
+  const correspondAuFiltre = (recette) => !filtre.checked || recette.dataset.vegetarien === 'true';
+
   function filtrer() {
     let visibles = 0;
     for (const recette of recettes) {
-      recette.hidden = filtre.checked && recette.dataset.vegetarien !== 'true';
+      recette.hidden = tiree ? recette !== tiree : !correspondAuFiltre(recette);
       if (!recette.hidden) visibles++;
     }
-    compteur.textContent = `${visibles} recette${visibles > 1 ? 's' : ''}`;
+    boutonToutes.hidden = !tiree;
+    compteur.textContent = tiree ? `Au hasard : ${nomRecette(tiree)}` : `${visibles} recette${visibles > 1 ? 's' : ''}`;
   }
 
-  filtre.addEventListener('change', filtrer);
+  function afficherListe() {
+    tiree = null;
+    filtrer();
+  }
+
+  boutonHasard.addEventListener('click', () => {
+    // Écarter la recette déjà affichée, pour que chaque clic en propose une autre.
+    const choix = [...recettes].filter((recette) => correspondAuFiltre(recette) && recette !== tiree);
+    if (choix.length) tiree = choix[Math.floor(Math.random() * choix.length)];
+    filtrer();
+  });
+  boutonToutes.addEventListener('click', () => {
+    afficherListe();
+    // Ce bouton vient de disparaître : garder la position au clavier.
+    boutonHasard.focus();
+  });
+  filtre.addEventListener('change', afficherListe);
   // Le navigateur peut restaurer la case cochée après un rechargement.
   window.addEventListener('pageshow', filtrer);
 
@@ -324,7 +354,6 @@
   const apercu = document.getElementById('apercu');
 
   const choixRecette = document.getElementById('recette');
-  const nomRecette = (recette) => recette.querySelector('h2').textContent;
 
   for (const recette of recettes) choixRecette.add(new Option(nomRecette(recette), recette.id));
 
