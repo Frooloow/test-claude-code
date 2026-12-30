@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes recettes</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0 auto;
+    max-width: 1080px;
+    padding: 2rem 1rem 3rem;
+    font: 1rem/1.55 system-ui, sans-serif;
+    color: #23291f;
+    background: #f5f6f1;
+  }
+  h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; }
+  h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+  h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
+  .filtre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .filtre label { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; cursor: pointer; }
+  .filtre input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #2f6b34; }
+  #compteur { margin: 0; color: #565e50; }
+  .recettes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    align-items: start;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .recette { padding: 1.25rem; background: #fff; border: 1px solid #d9ddd1; border-radius: 8px; }
+  .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+  .badge { padding: .1rem .55rem; border-radius: 4px; font-size: .85rem; color: #23552a; background: #e0efdc; }
+  .infos { margin: .35rem 0 0; font-size: .925rem; color: #565e50; }
+  .description { margin: .75rem 0; }
+  summary { padding: .35rem 0; font-weight: 600; color: #2f6b34; cursor: pointer; }
+  details ul, details ol { margin: 0; padding-left: 1.3rem; }
+  :focus-visible { outline: 3px solid #2f6b34; outline-offset: 3px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mes recettes</h1>
+</header>
+<main>
+  <div class="filtre">
+    <label><input type="checkbox" id="filtre-vegetarien"> Végétarien uniquement</label>
+    <p id="compteur" aria-live="polite">5 recettes</p>
+  </div>
+
+  <ul class="recettes">
+    <li class="recette" data-vegetarien="true">
+      <div class="entete"><h2>Ratatouille</h2><span class="badge">Végétarien</span></div>
+      <p class="infos">1 h · 4 personnes</p>
+      <p class="description">Des légumes d'été mijotés doucement à l'huile d'olive et au thym.</p>
+      <details>
+        <summary>Voir la recette</summary>
+        <h3>Ingrédients</h3>
+        <ul>
+          <li>2 aubergines</li>
+          <li>3 courgettes</li>
+          <li>2 poivrons</li>
+          <li>5 tomates</li>
+          <li>1 oignon et 2 gousses d'ail</li>
+          <li>4 c. à soupe d'huile d'olive</li>
+          <li>Thym, laurier, sel, poivre</li>
+        </ul>
+        <h3>Préparation</h3>
+        <ol>
+          <li>Couper tous les légumes en dés.</li>
+          <li>Faire dorer les aubergines, puis les courgettes, et les réserver.</li>
+          <li>Faire revenir l'oignon et les poivrons 10 minutes, puis ajouter l'ail et les tomates.</li>
+          <li>Remettre tous les légumes avec les herbes et laisser mijoter 30 minutes.</li>
+        </ol>
+      </details>
+    </li>
+
+    <li class="recette" data-vegetarien="false">
+      <div class="entete"><h2>Poulet rôti au citron</h2></div>
+      <p class="infos">1 h 30 · 4 personnes</p>
+      <p class="description">Un poulet doré au four, parfumé au citron, à l'ail et au romarin.</p>
+      <details>
+        <summary>Voir la recette</summary>
+        <h3>Ingrédients</h3>
+        <ul>
+          <li>1 poulet de 1,5 kg</li>
+          <li>2 citrons</li>
+          <li>4 gousses d'ail</li>
+          <li>40 g de beurre mou</li>
+          <li>2 branches de romarin</li>
+          <li>Sel, poivre</li>
+        </ul>
+        <h3>Préparation</h3>
+        <ol>
+          <li>Préchauffer le four à 200 °C.</li>
+          <li>Enduire le poulet de beurre, saler et poivrer.</li>
+          <li>Le garnir d'un citron coupé en deux, de l'ail et du romarin, puis l'arroser du jus de l'autre citron.</li>
+          <li>Rôtir environ 1 h 15 en arrosant régulièrement : le jus doit couler clair au niveau de la cuisse.</li>
+        </ol>
+      </details>
+    </li>
+
+    <li class="recette" data-vegetarien="true">
+      <div class="entete"><h2>Curry de pois chiches</h2><span class="badge">Végétarien</span></div>
+      <p class="infos">35 min · 4 personnes</p>
+      <p class="description">Un curry crémeux au lait de coco, à servir avec du riz basmati.</p>
+      <details>
+        <summary>Voir la recette</summary>
+        <h3>Ingrédients</h3>
+        <ul>
+          <li>500 g de pois chiches cuits</li>
+          <li>400 ml de lait de coco</li>
+          <li>400 g de tomates concassées</li>
+          <li>1 oignon et 2 gousses d'ail</li>
+          <li>1 morceau de gingembre de 2 cm</li>
+          <li>1 c. à soupe d'huile</li>
+          <li>2 c. à soupe de curry en poudre</li>
+          <li>Coriandre fraîche, sel</li>
+        </ul>
+        <h3>Préparation</h3>
+        <ol>
+          <li>Faire revenir dans l'huile l'oignon, l'ail et le gingembre hachés.</li>
+          <li>Ajouter le curry et remuer 1 minute.</li>
+          <li>Verser les tomates, le lait de coco et les pois chiches, puis saler.</li>
+          <li>Laisser mijoter 20 minutes et parsemer de coriandre.</li>
+        </ol>
+      </details>
+    </li>
+
+    <li class="recette" data-vegetarien="false">
+      <div class="entete"><h2>Quiche lorraine</h2></div>
+      <p class="infos">50 min · 6 personnes</p>
+      <p class="description">La quiche classique aux lardons fumés, avec une salade verte.</p>
+      <details>
+        <summary>Voir la recette</summary>
+        <h3>Ingrédients</h3>
+        <ul>
+          <li>1 pâte brisée</li>
+          <li>200 g de lardons fumés</li>
+          <li>3 œufs</li>
+          <li>20 cl de crème fraîche</li>
+          <li>20 cl de lait</li>
+          <li>Muscade, poivre</li>
+        </ul>
+        <h3>Préparation</h3>
+        <ol>
+          <li>Préchauffer le four à 180 °C et foncer un moule avec la pâte.</li>
+          <li>Faire dorer les lardons, les égoutter et les répartir sur la pâte.</li>
+          <li>Battre les œufs, la crème et le lait, avec la muscade et le poivre.</li>
+          <li>Verser sur les lardons et cuire 35 minutes.</li>
+        </ol>
+      </details>
+    </li>
+
+    <li class="recette" data-vegetarien="true">
+      <div class="entete"><h2>Risotto aux champignons</h2><span class="badge">Végétarien</span></div>
+      <p class="infos">40 min · 4 personnes</p>
+      <p class="description">Un riz fondant aux champignons de Paris, lié au beurre et au fromage.</p>
+      <details>
+        <summary>Voir la recette</summary>
+        <h3>Ingrédients</h3>
+        <ul>
+          <li>300 g de riz arborio</li>
+          <li>400 g de champignons de Paris</li>
+          <li>1 oignon</li>
+          <li>10 cl de vin blanc</li>
+          <li>1 l de bouillon de légumes chaud</li>
+          <li>40 g de beurre</li>
+          <li>60 g de fromage à pâte dure sans présure animale</li>
+        </ul>
+        <h3>Préparation</h3>
+        <ol>
+          <li>Faire dorer les champignons émincés dans la moitié du beurre et les réserver.</li>
+          <li>Faire fondre l'oignon haché, ajouter le riz et remuer 2 minutes.</li>
+          <li>Verser le vin, puis le bouillon louche par louche pendant 18 minutes.</li>
+          <li>Hors du feu, ajouter les champignons, le reste du beurre et le fromage râpé.</li>
+        </ol>
+      </details>
+    </li>
+  </ul>
+</main>
+<script>
+  const filtre = document.getElementById('filtre-vegetarien');
+  const compteur = document.getElementById('compteur');
+  const recettes = document.querySelectorAll('.recette');
+
+  function filtrer() {
+    let visibles = 0;
+    for (const recette of recettes) {
+      recette.hidden = filtre.checked && recette.dataset.vegetarien !== 'true';
+      if (!recette.hidden) visibles++;
+    }
+    compteur.textContent = `${visibles} recette${visibles > 1 ? 's' : ''}`;
+  }
+
+  filtre.addEventListener('change', filtrer);
+  // Le navigateur peut restaurer la case cochée après un rechargement.
+  window.addEventListener('pageshow', filtrer);
+</script>
+</body>
+</html>
