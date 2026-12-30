@@ -7,12 +7,19 @@ import sharp from 'sharp';
 import { creerServeur } from '../src/server.js';
 import { creerStockageDisque } from '../src/storage.js';
 
-let racine, app, base;
+const MOT_DE_PASSE = 'motdepasse-de-test';
+let racine, app, base, cookie;
 
 before(async () => {
   racine = await mkdtemp(path.join(tmpdir(), 'images-'));
-  app = await creerServeur({ stockage: await creerStockageDisque(racine) });
+  app = await creerServeur({ stockage: await creerStockageDisque(racine), motDePasse: MOT_DE_PASSE });
   base = await app.listen({ port: 0, host: '127.0.0.1' });
+  const connexion = await fetch(`${base}/connexion`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motDePasse: MOT_DE_PASSE }),
+  });
+  cookie = connexion.headers.get('set-cookie').split(';')[0];
 });
 after(async () => {
   await app.close();
@@ -30,7 +37,11 @@ async function envoyer(contenu, nom = 'photo.jpg', recette = 'ratatouille') {
   const formulaire = new FormData();
   if (contenu) formulaire.append('image', new Blob([contenu]), nom);
   else formulaire.append('autre', 'texte');
-  const reponse = await fetch(`${base}/recettes/${recette}/image`, { method: 'PUT', body: formulaire });
+  const reponse = await fetch(`${base}/recettes/${recette}/image`, {
+    method: 'PUT',
+    headers: { cookie },
+    body: formulaire,
+  });
   return { status: reponse.status, corps: await reponse.json() };
 }
 

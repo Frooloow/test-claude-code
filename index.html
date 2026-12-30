@@ -103,7 +103,7 @@
   .envoi { margin-top: 2.5rem; }
   .envoi form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
   .envoi label { flex-basis: 100%; }
-  .envoi select {
+  .envoi select, .envoi input[type="password"] {
     max-width: 100%;
     padding: .5rem;
     font: inherit;
@@ -263,7 +263,12 @@
 
   <section class="envoi" aria-labelledby="titre-envoi">
     <h2 id="titre-envoi">Ajouter une photo à une recette</h2>
-    <form id="formulaire-envoi">
+    <form id="formulaire-connexion" hidden>
+      <label for="mot-de-passe">Mot de passe, demandé pour envoyer des photos</label>
+      <input type="password" id="mot-de-passe" autocomplete="current-password" required>
+      <button class="bouton">Se connecter</button>
+    </form>
+    <form id="formulaire-envoi" hidden>
       <label for="recette">Recette</label>
       <select id="recette" required>
         <option value="">Choisir une recette</option>
@@ -271,6 +276,7 @@
       <label for="image">Image JPEG, PNG ou WebP, 10 Mo maximum</label>
       <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp" required>
       <button class="bouton">Envoyer</button>
+      <button type="button" class="bouton" id="deconnexion">Se déconnecter</button>
     </form>
     <p id="etat-envoi" role="status"></p>
     <a id="lien-image" hidden><img id="apercu" alt="Voir la photo en grand"></a>
@@ -355,6 +361,68 @@
     etat.classList.toggle('erreur', erreur);
   }
 
+  const formulaireConnexion = document.getElementById('formulaire-connexion');
+  const motDePasse = document.getElementById('mot-de-passe');
+  const boutonConnexion = formulaireConnexion.querySelector('button');
+  const deconnexion = document.getElementById('deconnexion');
+  const SERVEUR_ABSENT = "Le serveur d'images ne répond pas. Vérifiez qu'il est démarré, puis réessayez.";
+
+  function afficherConnexion(connecte) {
+    formulaireConnexion.hidden = connecte;
+    formulaire.hidden = !connecte;
+  }
+
+  async function verifierConnexion() {
+    try {
+      const reponse = await fetch('/connexion');
+      const { active, connecte } = await reponse.json();
+      if (active) afficherConnexion(connecte);
+      else afficherEtat("L'envoi de photos est désactivé : aucun mot de passe n'est configuré sur le serveur.");
+    } catch {
+      afficherEtat("L'envoi de photos n'est possible que lorsque la page est ouverte depuis son serveur.");
+    }
+  }
+  verifierConnexion();
+
+  formulaireConnexion.addEventListener('submit', async (evenement) => {
+    evenement.preventDefault();
+    boutonConnexion.disabled = true;
+    try {
+      const reponse = await fetch('/connexion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motDePasse: motDePasse.value }),
+      });
+      if (!reponse.ok) {
+        afficherEtat((await reponse.json()).erreur, true);
+        motDePasse.select();
+        return;
+      }
+      formulaireConnexion.reset();
+      afficherConnexion(true);
+      afficherEtat('Vous êtes connecté.');
+      choixRecette.focus();
+    } catch {
+      afficherEtat(SERVEUR_ABSENT, true);
+    } finally {
+      boutonConnexion.disabled = false;
+    }
+  });
+
+  deconnexion.addEventListener('click', async () => {
+    try {
+      const reponse = await fetch('/connexion', { method: 'DELETE' });
+      if (!reponse.ok) throw new Error();
+      formulaire.reset();
+      lien.hidden = true;
+      afficherConnexion(false);
+      afficherEtat('Vous êtes déconnecté.');
+      motDePasse.focus();
+    } catch {
+      afficherEtat(SERVEUR_ABSENT, true);
+    }
+  });
+
   const taille = (octets) =>
     octets < 1e6 ? `${Math.max(1, Math.round(octets / 1e3))} ko` : `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`;
 
@@ -368,6 +436,8 @@
       const reponse = await fetch(`/recettes/${recette.id}/image`, { method: 'PUT', body: new FormData(formulaire) });
       const resultat = await reponse.json();
       if (!reponse.ok) {
+        // Session expirée ou serveur redémarré : redemander le mot de passe, sans vider le formulaire.
+        if (reponse.status === 401) afficherConnexion(false);
         afficherEtat(resultat.erreur, true);
         return;
       }
@@ -379,7 +449,7 @@
       afficherEtat(`Photo ajoutée à « ${nomRecette(recette)} » : ${taille(resultat.octetsOriginal)} → ${taille(resultat.octets)}.`);
       formulaire.reset();
     } catch {
-      afficherEtat("Le serveur d'images ne répond pas. Vérifiez qu'il est démarré, puis réessayez.", true);
+      afficherEtat(SERVEUR_ABSENT, true);
     } finally {
       boutonEnvoi.disabled = false;
     }
